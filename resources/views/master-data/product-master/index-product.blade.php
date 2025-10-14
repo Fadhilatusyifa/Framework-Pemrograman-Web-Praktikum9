@@ -9,7 +9,8 @@
         <div class="overflow-x-auto">
             <a href="{{ route('product-create')}}">
                 <button
-                    class="px-6 py-4 text-white bg-green-500 border border-green-500 rounded-lg shadow-lg hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    class="px-6 py-4 text-white bg-green-500 border border-green-500 rounded-lg shadow-lg 
+                    hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500">
                     Add product data
                 </button>
             </a>
@@ -63,7 +64,7 @@
             csrfInput.name = '_token';
             csrfInput.value = '{{ csrf_token() }}';
             form.appendChild(csrfInput);
-// Tambahkan method spoofing untuk DELETE (karena HTML form hanya mendukung GET dan POST)
+            // Tambahkan method spoofing untuk DELETE (karena HTML form hanya mendukung GET dan POST)
             let methodInput = document.createElement('input');
             methodInput.type = 'hidden';
             methodInput.name = '_method';
