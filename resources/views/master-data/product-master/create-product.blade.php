@@ -13,16 +13,8 @@
                     <div class="container mx-auto mt-5">
                         <h2 class="mb-5 text-2xl font-bold">Create New Product</h2>
 
-
-                        <!-- Session Success Message -->
-                        <x-auth-session-status
-                            class="mb-4"
-                            :status="session('success')"
-                        />
-
-
                         <!-- Product Form -->
-                        <form action="{{ route('product-store') }}" method="POST" class="space-y-4">
+                        <form action="{{ route('product-store') }}" method="POST" class="space-y-4" novalidate>
                             @csrf
 
 
@@ -146,6 +138,42 @@
             </div>
         </div>
     </div>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.5/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.5/sweetalert2.min.css">
+
+    <!-- Alert Script -->
+    <script>
+        // Alert untuk sukses
+        @if(session('success'))
+            Swal.fire({
+                title: 'Berhasil!',
+                text: '{{ session('success') }}',
+                icon: 'success',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#6366f1',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Redirect ke halaman product index
+                    window.location.href = "{{ route('product-index') }}";
+                }
+            });
+        @endif
+
+        // Alert untuk error
+        @if($errors->any())
+            Swal.fire({
+                title: 'Gagal!',
+                html: '{{ implode(" ", $errors->all()) }}',
+                icon: 'error',
+                confirmButtonText: 'OK',
+                confirmButtonColor: '#ef4444'
+            });
+        @endif
+    </script>
 </x-app-layout>
 
 

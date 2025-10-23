@@ -10,10 +10,34 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+   public function index(Request $request)
     {
-        // return view('layouts-percobaan.app');
-        $data = Product::all();
+        // Membuat query builder baru untuk model Product
+        $query = Product::query();
+        
+        // Cek apakah ada parameter 'search' di request
+        if ($request->has('search') && $request->search != '') {
+            // Melakukan pencarian berdasarkan nama produk atau informasi
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('product_name', 'like', '%' . $search . '%');
+            });
+        }
+        
+        // Sorting
+        $sortColumn = $request->get('sort', null); // default tidak ada sorting
+        $sortDirection = $request->get('direction', 'asc'); // default ascending
+        
+        // Validasi kolom yang bisa di-sort
+        $allowedColumns = ['product_name', 'unit', 'type', 'information', 'qty', 'producer'];
+        
+        if ($sortColumn && in_array($sortColumn, $allowedColumns)) {
+            $query->orderBy($sortColumn, $sortDirection);
+        }
+        
+        // Jika tidak ada parameter 'search', langsung ambil produk dengan paginasi
+        $data = $query->paginate(2);
+        
         return view("master-data.product-master.index-product", compact('data'));
     }
 
@@ -30,19 +54,37 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        //validasi 
         $validasi_data = $request->validate([
             'product_name' => 'required|string|max:255',
-            'unit' => 'required|string|max:50',
+            'unit' => 'required|in:kg,ltr,pcs,box',
             'type' => 'required|string|max:50',
             'information' => 'nullable|string',
-            'qty' => 'required|integer',
+            'qty' => 'required|integer|min:1',
             'producer' => 'required|string|max:255',
-
+        ], [
+            // Custom error messages dalam Bahasa Indonesia
+            'product_name.required' => 'Nama produk wajib diisi.',
+            'product_name.max' => 'Nama produk maksimal 255 karakter.',
+            'unit.required' => 'Unit wajib dipilih.',
+            'unit.in' => 'Unit yang dipilih tidak valid.',
+            'type.required' => 'Tipe produk wajib diisi.',
+            'type.max' => 'Tipe produk maksimal 50 karakter.',
+            'qty.required' => 'Jumlah wajib diisi.',
+            'qty.integer' => 'Jumlah harus berupa angka.',
+            'qty.min' => 'Jumlah minimal 1.',
+            'producer.required' => 'Producer wajib diisi.',
+            'producer.max' => 'Producer maksimal 255 karakter.',
         ]);
 
-        Product::create($validasi_data);
-        return redirect()->back()->with('success', 'Product created successfully');
+        try {
+            Product::create($validasi_data);
+            return redirect()->back()->with('success', 'Produk berhasil ditambahkan!');
+            
+        } catch (\Exception $e) {
+            return redirect()->back()
+                ->withErrors(['error' => 'Gagal menambahkan produk. Silakan coba lagi.'])
+                ->withInput();
+        }
     }
 
     /**
@@ -50,7 +92,8 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $product = Product::findOrFail($id);
+        return view('master-data.product-master.detail-product', compact('product'));
     }
 
     /**
@@ -74,26 +117,50 @@ class ProductController extends Controller
             'information' => 'nullable|string',
             'qty' => 'required|integer|min:1',
             'producer' => 'required|string|max:255',
+        ], [
+        // Custom error messages dalam Bahasa Indonesia
+        'product_name.required' => 'Nama produk wajib diisi.',
+        'product_name.max' => 'Nama produk maksimal 255 karakter.',
+        'unit.required' => 'Unit wajib dipilih.',
+        'unit.in' => 'Unit yang dipilih tidak valid.',
+        'type.required' => 'Tipe produk wajib diisi.',
+        'type.max' => 'Tipe produk maksimal 255 karakter.',
+        'qty.required' => 'Jumlah wajib diisi.',
+        'qty.integer' => 'Jumlah harus berupa angka.',
+        'qty.min' => 'Jumlah minimal 1.',
+        'producer.required' => 'Produsen wajib diisi.',
+        'producer.max' => 'Produsen maksimal 255 karakter.',
+    ]);
 
-        ]);
-        $product = Product::findOrFail($id);
-        $product->update([
-            'product_name' => $request->product_name,
-            'unit' => $request->unit,
-            'type' => $request->type,
-            'information' => $request->information,
-            'qty' => $request->qty,
-            'producer' => $request->producer,
-        ]);
+        try {
+            $product = Product::findOrFail($id);
+            $product->update([
+                'product_name' => $request->product_name,
+                'unit' => $request->unit,
+                'type' => $request->type,
+                'information' => $request->information,
+                'qty' => $request->qty,
+                'producer' => $request->producer,
+            ]);
 
-        return redirect()->back()->with('success', 'Product update successfully!');
+           return redirect()->back()->with('success', 'Produk berhasil diperbarui!');
+            
+        } catch (\Exception $e) {
+            return redirect()->back()
+                ->withErrors(['error' => 'Gagal memperbarui produk. Silakan coba lagi.'])
+                ->withInput();
+        }
     }
-
     /**
      * Remove the specified resource from storage.
      */
     public function destroy(string $id)
     {
-        //
+        $product = Product::find($id);
+        if ($product) {
+            $product->delete();
+            return redirect()->back()->with('success', 'Product berhasil dihapus.');
+        }
+        return redirect()->back()->with('error', 'Product tidak ditemukan.'); 
     }
 }
